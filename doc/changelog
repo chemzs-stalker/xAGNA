@@ -1,3 +1,9 @@
+1.06-snapshot
+
+  Fixes
+    - Fixed a stalker about to draw his PDA staying out of a fight. An enemy or danger now cancels the draw at once.
+    - Fixed a stalker on a patrol route picked for the PDA and never drawing it, which kept him out of combat and travel until then.
+
 1.05
 
   Summary: additive patch, idle PDA reworked, companion and patrol freeze fixed, wounded stand-up, poses restored, performance, MCM config

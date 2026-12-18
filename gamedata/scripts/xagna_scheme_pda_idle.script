@@ -58,9 +58,17 @@ class "eva_xagna_pda_idle" (property_evaluator)
 function eva_xagna_pda_idle:__init(npc, name, storage) super(nil, name)
     self.st = storage
 end
+-- An active draw lets go of an enemy or danger here: their planners wait on this property, and the action cannot run while danger is set.
 function eva_xagna_pda_idle:evaluate()
     local st = self.st
-    if st.active then return true end
+    if st.active then
+        local npc = self.object
+        if not (npc:best_enemy() or xr_danger.has_danger(npc)) then return true end
+        st.active = false
+        st.cooldown = time_global() + COOLDOWN_MS
+        if xagna_log.is_debug() then xagna_log.log_debug("[pda] id=%d release=threat", npc:id()) end
+        return false
+    end
     local tg = time_global()
     if st.next_check and tg < st.next_check then return false end
     st.next_check = tg + CHECK_EVERY_MS
@@ -168,6 +176,12 @@ function configure_actions(npc, ini, scheme, section, stype, temp)
         local a = manager:action(blocked[i])
         if a then a:add_precondition(world_property(EVAID, false)) end
     end
+end
+
+-- @novalidate(reason:"modules.add_common_precondition interface; every scheme action waits while a draw is active, modules.script:287-291")
+function npc_add_precondition(action)
+    if not action then return end
+    action:add_precondition(world_property(EVAID, false))
 end
 
 if LoadScheme then

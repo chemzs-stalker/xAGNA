@@ -19,10 +19,12 @@ The Behavior controls are the hello, approach-PDA, commander-PDA, and idle-PDA c
 
 ## Mechanism
 
-The layer ships none of the table overrides, so vanilla `state_lib`, `state_mgr_animation_list` and `state_mgr_scenario` load whole, and a field write merges the mod's entries in.
+The layer ships none of the table overrides, so vanilla `state_lib`, `state_mgr_animation_list` and `state_mgr_scenario` load whole, and the mod writes its entries into the live tables.
+A kept animation entry or an added state replaces the one of that name whole. A posture edit changes only the fields it names.
 No override means it coexists with other NPC animation mods and survives a base-game update.
 
 A standing calm NPC near the actor draws a PDA on the idle scheme's roll, skipping a zombie, the decoy visual, and a companion.
+While a draw is active, every scheme action waits on it, as in every vanilla plug, and an enemy or danger ends it at once.
 A commander you walk up to greets you with a beckon and may then draw a PDA, each on its own independent roll, so the two never fire as one fixed pair.
 A recovering wounded NPC plays a get-up animation.
 Every chance is an MCM slider, and 0 disables that behavior.
