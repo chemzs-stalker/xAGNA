@@ -9,8 +9,8 @@ local PDA_DRAW = { "norm_torso_pda_draw_1", "norm_torso_pda_idle_1", "norm_torso
 
 -- Slot-0 into pieces the approach gate composes: beckon greeting, PDA draw-hold-holster, lone detach.
 local BECKON  = { "norm_torso_0_gest_beckoning_1", "idle_0_idle_0" }
-local PDA_SEQ = { { a = "device_pda" }, PDA_DRAW[1], PDA_DRAW[2], PDA_DRAW[3], { d = "device_pda" } }
-local DETACH  = { { d = "device_pda" } }
+local PDA_SEQ = { { a = "pda_for_nps" }, PDA_DRAW[1], PDA_DRAW[2], PDA_DRAW[3], { d = "pda_for_nps" } }
+local DETACH  = { { d = "pda_for_nps" } }
 
 local function _build_list(a, b)
     local result = {}
@@ -149,9 +149,9 @@ function get_keep_entries()
         caution = CAUTION,
         xagna_use_pda = {
             prop = PROP_ONESHOT,
-            into = { [0] = { { a = "device_pda" }, PDA_DRAW[1] } },
+            into = { [0] = { { a = "pda_for_nps" }, PDA_DRAW[1] } },
             idle = { [0] = PDA_DRAW[2] },
-            out  = { [0] = { PDA_DRAW[3], { d = "device_pda" } } },
+            out  = { [0] = { PDA_DRAW[3], { d = "pda_for_nps" } } },
             rnd  = nil,
         },
     }

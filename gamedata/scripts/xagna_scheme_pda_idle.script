@@ -16,6 +16,11 @@ local COOLDOWN_MS      = 180000
 local CHECK_EVERY_MS   = 10000
 local HOLD_MS          = 6000
 local RECHECK_MS       = 1000
+-- A picked draw no action started by then is released: until it starts, the plug blocks the stalker's travel.
+local START_MS         = 10000
+
+-- The animation layer's put-on and put-away markers (state_mgr_animation.script:4-5); a playing idle holds the third.
+local MARKER_IN, MARKER_OUT = 1, 2
 
 local PDA_STATE = "xagna_use_pda"
 
@@ -31,6 +36,20 @@ local NEUTRAL_STATES = {
 -- Mindless community and the decoy visual: neither draws a PDA (gated out of idle actions as in vanilla).
 local ZOMBIED_COMMUNITY = "zombied"
 local DECOY_SECTION = "actor_visual_stalker"
+
+--- True when the layer is quiet or plays the ordered state's animation, with no put-on or put-away in flight.
+local function is_layer_settled(npc, state)
+    local st = db.storage[npc:id()]
+    local layer = st and st.state_mgr and st.state_mgr.animation
+    if not layer then return false end
+    local states = layer.states
+    local marker = states.anim_marker
+    if marker == MARKER_IN or marker == MARKER_OUT then return false end
+    local current = states.current_state
+    if current == nil then return true end
+    local def = state_lib.states[state]
+    return current == (def and def.animation)
+end
 
 local function is_companion(npc)
     local squad = get_object_squad(npc)
@@ -62,22 +81,38 @@ local function get_skip_reason(npc)
     return nil
 end
 
+--- Returns why an active draw ends now, or nil while it holds.
+local function get_release_reason(st, npc, tg)
+    if npc:best_enemy() or xr_danger.has_danger(npc) then return "threat" end
+    if not st.started and tg > st.pick_ms + START_MS then return "unstarted" end
+    return nil
+end
+
+--- Returns why the stalker's stance cannot start a draw, or nil; checked at the pick only, never during the draw.
+local function get_stance_skip_reason(npc)
+    local state = state_mgr.get_state(npc)
+    if not NEUTRAL_STATES[state] then return "state:" .. tostring(state) end
+    if not is_layer_settled(npc, state) then return "layer:" .. tostring(state) end
+    return nil
+end
+
 class "eva_xagna_pda_idle" (property_evaluator)
 function eva_xagna_pda_idle:__init(npc, name, storage) super(nil, name)
     self.st = storage
 end
--- An enemy or danger ends an active draw here, because the danger planner waits on this property and the draw action cannot run under danger.
+-- An enemy, danger or an unstarted draw ends a draw here: the danger planner waits on this property, and the draw cannot run under danger.
 function eva_xagna_pda_idle:evaluate()
     local st = self.st
+    local tg = time_global()
     if st.active then
         local npc = self.object
-        if not (npc:best_enemy() or xr_danger.has_danger(npc)) then return true end
+        local release = get_release_reason(st, npc, tg)
+        if not release then return true end
         st.active = false
-        st.cooldown = time_global() + COOLDOWN_MS
-        if xagna_log.is_debug() then xagna_log.log_debug("[pda] id=%d release=threat", npc:id()) end
+        st.cooldown = tg + COOLDOWN_MS
+        if xagna_log.is_debug() then xagna_log.log_debug("[pda] id=%d release=%s", npc:id(), release) end
         return false
     end
-    local tg = time_global()
     if st.next_check and tg < st.next_check then return false end
     st.next_check = tg + CHECK_EVERY_MS
     local dbg = xagna_log.is_debug()
@@ -85,12 +120,7 @@ function eva_xagna_pda_idle:evaluate()
         if dbg then xagna_log.log_debug("[pda] id=%d skip=cooldown", self.object:id()) end
         return false
     end
-    local state = state_mgr.get_state(self.object)
-    if not NEUTRAL_STATES[state] then
-        if dbg then xagna_log.log_debug("[pda] id=%d skip=state:%s", self.object:id(), tostring(state)) end
-        return false
-    end
-    local reason = get_skip_reason(self.object)
+    local reason = get_skip_reason(self.object) or get_stance_skip_reason(self.object)
     if reason then
         if dbg then xagna_log.log_debug("[pda] id=%d skip=%s", self.object:id(), reason) end
         return false
@@ -101,6 +131,8 @@ function eva_xagna_pda_idle:evaluate()
         return false
     end
     st.active = true
+    st.started = false
+    st.pick_ms = tg
     if dbg then xagna_log.log_debug("[pda] id=%d pick hold=%dms", self.object:id(), HOLD_MS) end
     return true
 end
@@ -114,7 +146,8 @@ function act_xagna_pda_idle:initialize()
     local npc = self.object
     npc:set_desired_position()
     npc:set_desired_direction()
-    state_mgr.set_state(npc, PDA_STATE, nil, nil, nil, nil)
+    state_mgr.set_state(npc, PDA_STATE, nil, nil, nil, { fast_set = true })
+    self.st.started = true
     self.st.until_ms = time_global() + HOLD_MS
     if xagna_log.is_debug() then xagna_log.log_debug("[pda] id=%d draw state=%s", npc:id(), PDA_STATE) end
 end
@@ -123,8 +156,8 @@ function act_xagna_pda_idle:execute()
     local npc = self.object
     local tg = time_global()
     local expired = tg > self.st.until_ms
-    local reason
-    if not expired and (not self.st.next_recheck or tg >= self.st.next_recheck) then
+    local reason = state_mgr.get_state(npc) ~= PDA_STATE and "taken" or nil
+    if not (expired or reason) and (not self.st.next_recheck or tg >= self.st.next_recheck) then
         self.st.next_recheck = tg + RECHECK_MS
         reason = get_skip_reason(npc)
     end
