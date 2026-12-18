@@ -58,7 +58,7 @@ class "eva_xagna_pda_idle" (property_evaluator)
 function eva_xagna_pda_idle:__init(npc, name, storage) super(nil, name)
     self.st = storage
 end
--- An active draw lets go of an enemy or danger here: their planners wait on this property, and the action cannot run while danger is set.
+-- An enemy or danger ends an active draw here, because the danger planner waits on this property and the draw action cannot run under danger.
 function eva_xagna_pda_idle:evaluate()
     local st = self.st
     if st.active then
