@@ -8,6 +8,7 @@ local _wounded_exit_wrapped = false
 local CHOOSE_STATE = "choose"
 local APPROACH_STATES = { [CHOOSE_STATE] = true, talk_default = true }
 local _set_state_wrapped = false
+local _camper_wrapped = false
 local _approach_decided = {}
 local _orig_set_state
 
@@ -194,6 +195,25 @@ local function _set_state_gated(npc, state_name, callback, timeout_ms, target, e
     return _orig_set_state(npc, state_name, callback, timeout_ms, target, extra)
 end
 
+-- The camper action takes no common precondition (xr_camper.script:442-488), so it gets the PDA draw's here and waits for a draw too.
+local function _add_camper_precondition(original, npc, ...)
+    original(npc, ...)
+    local manager = npc and npc:motivation_action_manager()
+    local action = manager and manager:action(xr_actions_id.stohe_camper_base + 1)
+    if action then action:add_precondition(world_property(xagna_scheme_pda_idle.evaid, false)) end
+end
+
+local function apply_camper_wait()
+    if _camper_wrapped then return end
+    if not (xr_camper and xr_camper.add_to_binder and xagna_scheme_pda_idle) then
+        xagna_log.log_warn("xr_camper absent, camper wait skipped")
+        return
+    end
+    _camper_wrapped = true
+    local original = xr_camper.add_to_binder
+    xr_camper.add_to_binder = function(npc, ...) return _add_camper_precondition(original, npc, ...) end
+end
+
 local function apply_approach_gate()
     if _set_state_wrapped then return end
     if not (state_mgr and state_mgr.set_state) then
@@ -226,6 +246,7 @@ function on_game_start()
     local variants = apply_pda_variants()
     apply_wounded_exit()
     apply_approach_gate()
+    apply_camper_wait()
     apply_relaxed_idle_cvar()
     xagna_log.log_info("game start: %s animation entries, %s postures, %s states, %s pda variants applied",
         animations, postures, added, variants)

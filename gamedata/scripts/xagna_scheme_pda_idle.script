@@ -45,6 +45,8 @@ local function get_skip_reason(npc)
     if npc:mental_state() ~= anim.free then return "mental=" .. tostring(npc:mental_state()) end
     if npc:movement_type() ~= move.stand then return "moving" end
     if npc:body_state() ~= move.standing then return "crouch" end
+    local best = npc:active_item() and npc:best_weapon()
+    if best and IsWeapon(best) and not state_mgr_weapon.strappable_weapon(best) then return "hands" end
     if npc:in_smart_cover() then return "smart_cover" end
     local st = db.storage[npc:id()]
     local scheme = st and st.active_scheme
@@ -111,15 +113,9 @@ function act_xagna_pda_idle:execute()
     local tg = time_global()
     local expired = tg > self.st.until_ms
     local reason
-    if not expired then
-        if npc:best_enemy() then
-            reason = "enemy"
-        elseif xr_danger.has_danger(npc) then
-            reason = "danger"
-        elseif not self.st.next_recheck or tg >= self.st.next_recheck then
-            self.st.next_recheck = tg + RECHECK_MS
-            reason = get_skip_reason(npc)
-        end
+    if not expired and (not self.st.next_recheck or tg >= self.st.next_recheck) then
+        self.st.next_recheck = tg + RECHECK_MS
+        reason = get_skip_reason(npc)
     end
     if expired or reason then
         if xagna_log.is_debug() then xagna_log.log_debug("[pda] id=%d release=%s", npc:id(), expired and "held" or reason) end

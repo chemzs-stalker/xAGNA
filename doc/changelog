@@ -3,6 +3,8 @@
   Fixes
     - Fixed a stalker about to draw his PDA staying out of a fight. An enemy or danger now cancels the draw at once.
     - Fixed a stalker on a patrol route picked for the PDA and never drawing it, which kept him out of combat and travel until then.
+    - Fixed a camper picked for the PDA never drawing it. Campers now wait for the draw like any other stalker.
+    - Fixed a stalker holding a pistol standing still for the whole draw with no PDA. He is no longer picked.
 
 1.05
 
