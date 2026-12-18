@@ -27,6 +27,7 @@ An entry the mod keeps replaces an earlier mod's edit of the same name, because 
 A standing calm NPC near the actor draws a PDA on the idle scheme's roll, skipping a zombie, the decoy visual, and a companion.
 The draw starts only from a neutral stance, such as idle, guard or a halted patrol, because the looping idle of any other state holds the animation layer and the PDA would never show.
 It also waits for the animation layer to settle, with no put-on or put-away in flight, and then orders the PDA with a fast set, which ends the idle clip at once.
+The 6 s hold starts once the PDA is out, since the npc straps his weapon and plays the put-on first, and a draw whose PDA is not out within 12 s ends.
 While a draw is active, every scheme action waits on it, as in every vanilla plug, and an enemy or danger ends it at once.
 A draw no action has started within 10 s is released, and a draw ends at once when another system orders the stalker a new state.
 The PDA in the hand is `pda_for_nps`, the prop of vanilla's PDA state. The draw never touches the PDA the stalker carries.

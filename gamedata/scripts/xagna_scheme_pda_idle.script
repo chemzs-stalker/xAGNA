@@ -18,6 +18,8 @@ local HOLD_MS          = 6000
 local RECHECK_MS       = 1000
 -- A picked draw no action started by then is released: until it starts, the plug blocks the stalker's travel.
 local START_MS         = 10000
+-- A draw whose PDA is not out by then ends: the weapon strap and the put-on come first, and the longest vanilla put-on runs 9.1 s.
+local ENTER_MS         = 12000
 
 -- The animation layer's put-on and put-away markers (state_mgr_animation.script:4-5); a playing idle holds the third.
 local MARKER_IN, MARKER_OUT = 1, 2
@@ -96,6 +98,28 @@ local function get_stance_skip_reason(npc)
     return nil
 end
 
+--- True once the layer plays the draw's own animation, its put-on done (state_mgr_animation.script:398-401).
+local function is_draw_shown(npc)
+    local st = db.storage[npc:id()]
+    local layer = st and st.state_mgr and st.state_mgr.animation
+    local def = state_lib.states[PDA_STATE]
+    return layer ~= nil and def ~= nil and layer.states.current_state == def.animation
+end
+
+--- Returns why a running draw ends now, or nil; the hold starts when the PDA is out, as the weapon strap and put-on come first.
+local function get_draw_end_reason(st, npc, tg)
+    if state_mgr.get_state(npc) ~= PDA_STATE then return "taken" end
+    if not st.until_ms then
+        if is_draw_shown(npc) then st.until_ms = tg + HOLD_MS end
+        if not st.until_ms and tg > st.enter_ms + ENTER_MS then return "timeout" end
+        return nil
+    end
+    if tg > st.until_ms then return "held" end
+    if st.next_recheck and tg < st.next_recheck then return nil end
+    st.next_recheck = tg + RECHECK_MS
+    return get_skip_reason(npc)
+end
+
 class "eva_xagna_pda_idle" (property_evaluator)
 function eva_xagna_pda_idle:__init(npc, name, storage) super(nil, name)
     self.st = storage
@@ -148,21 +172,16 @@ function act_xagna_pda_idle:initialize()
     npc:set_desired_direction()
     state_mgr.set_state(npc, PDA_STATE, nil, nil, nil, { fast_set = true })
     self.st.started = true
-    self.st.until_ms = time_global() + HOLD_MS
+    self.st.enter_ms = time_global()
+    self.st.until_ms = nil
     if xagna_log.is_debug() then xagna_log.log_debug("[pda] id=%d draw state=%s", npc:id(), PDA_STATE) end
 end
 function act_xagna_pda_idle:execute()
     action_base.execute(self)
     local npc = self.object
-    local tg = time_global()
-    local expired = tg > self.st.until_ms
-    local reason = state_mgr.get_state(npc) ~= PDA_STATE and "taken" or nil
-    if not (expired or reason) and (not self.st.next_recheck or tg >= self.st.next_recheck) then
-        self.st.next_recheck = tg + RECHECK_MS
-        reason = get_skip_reason(npc)
-    end
-    if expired or reason then
-        if xagna_log.is_debug() then xagna_log.log_debug("[pda] id=%d release=%s", npc:id(), expired and "held" or reason) end
+    local reason = get_draw_end_reason(self.st, npc, time_global())
+    if reason then
+        if xagna_log.is_debug() then xagna_log.log_debug("[pda] id=%d release=%s", npc:id(), reason) end
         self.st.active = false
     end
 end
