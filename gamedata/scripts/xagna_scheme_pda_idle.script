@@ -22,6 +22,12 @@ local PDA_STATE = "xagna_use_pda"
 -- Scripted-pose/patrol schemes are excluded from the PDA draw; idle/standing/walking NPCs stay in.
 local PDA_BLOCKED_SCHEMES = { animpoint = true, smartcover = true, remark = true, beh = true }
 
+-- Stances a draw starts from: a looping idle of any other state holds the layer, so the draw would never show (state_mgr_animation.script:195-196,373-377).
+local NEUTRAL_STATES = {
+    idle = true, wait = true, wait_na = true, guard = true, guard_na = true,
+    walk = true, walk_noweap = true, patrol = true,
+}
+
 -- Mindless community and the decoy visual: neither draws a PDA (gated out of idle actions as in vanilla).
 local ZOMBIED_COMMUNITY = "zombied"
 local DECOY_SECTION = "actor_visual_stalker"
@@ -77,6 +83,11 @@ function eva_xagna_pda_idle:evaluate()
     local dbg = xagna_log.is_debug()
     if st.cooldown and tg < st.cooldown then
         if dbg then xagna_log.log_debug("[pda] id=%d skip=cooldown", self.object:id()) end
+        return false
+    end
+    local state = state_mgr.get_state(self.object)
+    if not NEUTRAL_STATES[state] then
+        if dbg then xagna_log.log_debug("[pda] id=%d skip=state:%s", self.object:id(), tostring(state)) end
         return false
     end
     local reason = get_skip_reason(self.object)

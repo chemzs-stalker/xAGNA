@@ -25,6 +25,7 @@ Shipping no file override means it coexists with other NPC animation mods at the
 An entry the mod keeps replaces an earlier mod's edit of the same name, because `zzz_xagna_overrides.script` runs last.
 
 A standing calm NPC near the actor draws a PDA on the idle scheme's roll, skipping a zombie, the decoy visual, and a companion.
+The draw starts only from a neutral stance, such as idle, guard or a halted patrol, because the looping idle of any other state holds the animation layer and the PDA would never show.
 While a draw is active, every scheme action waits on it, as in every vanilla plug, and an enemy or danger ends it at once.
 The camper action takes no common precondition, so a wrap of `xr_camper.add_to_binder` adds the same wait to it.
 A stalker whose weapon in hand cannot be strapped, such as a pistol, is skipped, because the strapped PDA state could not hide it.
