@@ -6,6 +6,7 @@
     - Fixed a camper picked for the PDA never drawing it. Campers now wait for the draw like any other stalker.
     - Fixed a stalker holding a pistol standing still for the whole draw with no PDA. He is no longer picked.
     - Changed the idle PDA to be taken out only by an npc standing idle, on guard or on patrol, never by one busy with another animation such as a smoke or a job from another mod.
+    - Changed the idle PDA to end at once when the npc's routine calls him to something else.
     - Fixed the idle PDA staying out for only a moment on an npc with a rifle. The hold now counts from the moment the PDA is in his hand, after he straps the rifle.
 
 1.05
