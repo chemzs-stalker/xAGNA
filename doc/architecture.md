@@ -31,6 +31,8 @@ The 6 s hold starts once the PDA is out, since the npc straps his weapon and pla
 While a draw is active, every scheme action waits on it, as in every vanilla plug, and an enemy or danger ends it at once.
 A draw no action has started within 10 s is released, and a draw ends at once when another system orders the stalker a new state. The camper action takes no common precondition, so a wrap of `xr_camper.add_to_binder` adds the same wait to it.
 A stalker whose weapon in hand cannot be strapped, such as a pistol, is skipped, because the strapped PDA state could not hide it.
+The PDA in hand is `device_pda`, an animation prop with no trade value that the next draw creates again (`items_anim.ltx`), not a player PDA.
+Chemzs's hand position is set for that prop: a swap to `pda_for_nps` puts the PDA wrong in the hand.
 A commander you walk up to greets you with a beckon and may then draw a PDA, each on its own independent roll, so the two never fire as one fixed pair.
 A recovering wounded NPC plays a get-up animation.
 Every chance is an MCM slider, and 0 disables that behavior.
